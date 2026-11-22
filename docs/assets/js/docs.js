@@ -24,8 +24,14 @@
         var text = btn.getAttribute("data-copy");
         if (!text) {
             var scope = btn.closest(".install, .code");
-            var codeEl = scope && scope.querySelector("code, pre");
-            text = codeEl ? codeEl.innerText : "";
+            var pre = scope && scope.querySelector("pre");
+            var raw = pre ? pre.getAttribute("data-code") : null;
+            if (raw !== null) {
+                text = raw;
+            } else {
+                var codeEl = scope && scope.querySelector("code, pre");
+                text = codeEl ? codeEl.innerText : "";
+            }
         }
 
         copyText(text).then(function () {
@@ -92,4 +98,58 @@
     if (/\/docs\/(index\.html)?$/.test(path)) {
         document.body.classList.add("home");
     }
+}());
+
+/* ------------------------------------------------------------ 代码着色（@oipage/shader） */
+
+(function () {
+    var Shader = window.Shader;
+    if (!Shader) return;
+
+    /* 站点是白纸朱橙：关键字用朱橙，字符串用墨绿，函数名用莓红 */
+    var LIGHT = {
+        text: "#24292f", annotation: "#8c959f", insign: "#57606a",
+        key: "#b93f1c", string: "#0a7a5c", funName: "#b23a6b", execName: "#0f766e",
+        node: "#b23a6b", attrKey: "#9a5b00", attrValue: "#0a7a5c", selector: "#b23a6b",
+        number: "#a35a00", keyword: "#b93f1c", command: "#b93f1c", option: "#9a5b00",
+        argument: "#0a7a5c", variable: "#6f42c1"
+    };
+
+    var BY_EXT = {
+        js: "javascript", mjs: "javascript", cjs: "javascript", jsx: "javascript",
+        ts: "javascript", tsx: "javascript", vue: "html", svelte: "html",
+        html: "html", htm: "html", css: "css", json: "json",
+        py: "python", sh: "shell", bash: "shell"
+    };
+
+    var BY_NAME = {
+        terminal: "shell", shell: "shell", bash: "shell", sse: "json", part: "json"
+    };
+
+    function pickLang(name) {
+        if (!name) return "";
+        var base = name.split("/").pop().toLowerCase();
+        if (BY_NAME[base]) return BY_NAME[base];
+        var dot = base.lastIndexOf(".");
+        if (dot < 0) return "";
+        return BY_EXT[base.slice(dot + 1)] || "";
+    }
+
+    var blocks = document.querySelectorAll(".code .code-body pre");
+    if (!blocks.length) return;
+
+    for (var i = 0; i < blocks.length; i++) {
+        var pre = blocks[i];
+        var box = pre.closest(".code");
+        var label = box && box.querySelector(".code-head .file");
+        var lang = pickLang(label ? label.textContent.trim() : "");
+        if (!lang) continue;
+
+        // 原始源码留在 data-code 上，复制按钮拿到的始终是未着色文本
+        pre.setAttribute("data-code", pre.textContent);
+        pre.setAttribute("tag", lang);
+    }
+
+    var root = document.querySelector("main") || document.body;
+    Shader.shader(root, { colors: LIGHT });
 }());

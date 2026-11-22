@@ -69,10 +69,10 @@ export default defineTool({
   <div class="code">
   <div class="code-head"><span class="file">FruitPicker.vue</span><button data-copy="">复制</button></div>
   <div class="code-body"><pre>&lt;template&gt;
-<span class="c">    &lt;!-- 历史回读：没有 call，只读展示 --&gt;</span>
+    &lt;!-- 历史回读：没有 call，只读展示 --&gt;
     &lt;span v-if="!call"&gt;已选择：{{#raw}}{{ uiResult }}{{/raw}}&lt;/span&gt;
 
-<span class="c">    &lt;!-- 实时交互：拿到 execute 的候选列表 --&gt;</span>
+    &lt;!-- 实时交互：拿到 execute 的候选列表 --&gt;
     &lt;div v-else class="fruit-picker"&gt;
         &lt;p&gt;请选择你喜欢的水果：&lt;/p&gt;
         &lt;button
@@ -93,10 +93,17 @@ export default defineTool({
 <section class="block">
   <div class="block-head"><span class="idx">04</span><h2>生命周期</h2></div>
   <div class="prose">
-  <div class="code">
-  <div class="code-head"><span class="file">phase</span><button data-copy="">复制</button></div>
-  <div class="code-body"><pre>pending → executing → result</pre></div>
-</div>
+  <figure class="viz-figure" role="img" aria-label="tool-call 生命周期：pending、executing、result">
+  <div class="viz-head"><span>TOOL CALL / LIFECYCLE</span><span>同一个 part · 原地切换</span></div>
+  <div class="viz-flow">
+    <div class="viz-state"><b>pending</b><small>首次收到 tool-call</small></div>
+    <span class="viz-flow-arrow">→</span>
+    <div class="viz-state is-accent"><b>executing</b><small>挂载 render 组件</small></div>
+    <span class="viz-flow-arrow">→</span>
+    <div class="viz-state"><b>result</b><small>结果卡片 / 只读</small></div>
+  </div>
+  <div class="viz-foot">稳定 id 贯穿整条生命周期；带 render 的工具会多一次 uiResult 回调。</div>
+</figure>
   <div class="table-wrap"><table class="spec">
   <thead><tr><th>phase</th><th>触发</th><th>表现</th><th>call</th></tr></thead>
   <tbody><tr><td><code>pending</code></td><td>流中首次收到 tool-call</td><td>名称 + 入参 + 运行中</td><td>无</td></tr><tr><td><code>executing</code></td><td>带 render 的工具 execute 完成</td><td>挂载 render 组件</td><td>有</td></tr><tr><td><code>result</code></td><td>后端工具 / 无 render 工具结束</td><td>结果卡片</td><td>无</td></tr></tbody>
