@@ -1,5 +1,6 @@
 import { reactive, type UnwrapNestedRefs } from "vue";
 import type { Component } from "vue";
+import type { AuiEndBy, AuiTaskStatus } from "@auipage/core";
 import type { ToolRenderProps } from "./defineTool";
 
 /**
@@ -39,6 +40,12 @@ export interface ToolCallPart {
     result?: any;
     /** 前端工具的渲染组件（已 markRaw） */
     render?: Component<ToolRenderProps>;
+    /** 当前任务 id（0.2.0 起由 core 提供） */
+    taskId?: string;
+    /** 主动结束本轮：内容保留、标记 stopped */
+    stop?: () => boolean;
+    /** 取消本轮：回滚界面、标记 cancelled */
+    cancel?: () => boolean;
     /** 实时态：render 组件调用它交还结果 */
     call?: (result: unknown) => void;
     /** 历史回读：render 组件当时交还的结果 */
@@ -55,9 +62,12 @@ export interface ChatMessage {
 
 export interface ThreadListItem {
     threadId: string;
-    title: string;
+    title?: string;
     status: "regular" | "archived";
 }
+
+/** 界面侧的任务状态：idle 表示没有任务，running 表示执行中 */
+export type AuiTaskViewStatus = "idle" | "running" | AuiTaskStatus;
 
 export interface ComposerState {
     composerValue: string;
@@ -69,7 +79,16 @@ export interface AuiStoreState {
     threads: ThreadListItem[];
     activeThreadId?: string;
     composerValue: string;
+    /** 是否正在执行（由 core 的 task:start / task:end 驱动） */
     isExecuting: boolean;
+    /** 任务状态：idle / running / complete / stopped / cancelled / error */
+    taskStatus: AuiTaskViewStatus;
+    /** 主动结束 / 取消的发起方 */
+    endBy?: AuiEndBy;
+    /** 最近一次任务的错误文案 */
+    error: string | null;
+    /** 内容版本号：文本、工具结果、滚动相关更新都会自增 */
+    contentVersion: number;
 }
 
 export type AuiStore = UnwrapNestedRefs<AuiStoreState>;
@@ -85,5 +104,8 @@ export function createAuiStore(): AuiStore {
         activeThreadId: undefined,
         composerValue: "",
         isExecuting: false,
+        taskStatus: "idle",
+        error: null,
+        contentVersion: 0,
     });
 }

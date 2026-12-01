@@ -1,4 +1,4 @@
-import { defineComponent, h, watch, nextTick, ref as vueRef, computed } from "vue";
+import { defineComponent, h, watch, nextTick, ref as vueRef } from "vue";
 import { useAuiContext } from "../Context";
 
 export default defineComponent({
@@ -7,31 +7,19 @@ export default defineComponent({
         const { store } = useAuiContext();
         const elRef = vueRef<HTMLElement | null>(null);
 
-        // 消息数量变化 → 新消息追加
-        const messageCount = computed(() => store.messages.length);
-        // 所有 parts 文本总长度 → 流式对话中 text 增量
-        const textLength = computed(() =>
-            store.messages.reduce(
-                (acc, m) =>
-                    acc +
-                    m.parts.reduce((a, p) => a + ("text" in p ? p.text.length : 0), 0),
-                0
-            )
-        );
+        // 用户是否停在底部：只有本来就在底部时才自动跟随，否则不打断阅读
+        let atBottom = true;
 
         const scrollToBottom = () => {
+            if (!atBottom) return;
             nextTick(() => {
                 const el = elRef.value;
                 if (!el) return;
-                // 只有滚动条出现时才滚到底
-                if (el.scrollHeight > el.clientHeight) {
-                    el.scrollTop = el.scrollHeight;
-                }
+                el.scrollTop = el.scrollHeight;
             });
         };
 
-        watch(messageCount, scrollToBottom);
-        watch(textLength, scrollToBottom);
+        watch(() => store.contentVersion, scrollToBottom);
 
         return () => {
             return h(
@@ -40,6 +28,12 @@ export default defineComponent({
                     ...attrs,
                     ref: elRef,
                     class: ["aui-chat-content-viewport", attrs.class].filter(Boolean).join(" "),
+                    onScroll: (e: Event) => {
+                        const el = e.target as HTMLElement;
+                        atBottom =
+                            el.scrollHeight - el.scrollTop - el.clientHeight <= 24;
+                        (attrs.onScroll as ((e: Event) => void) | undefined)?.(e);
+                    },
                 },
                 slots.default?.()
             );

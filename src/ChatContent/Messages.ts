@@ -16,8 +16,6 @@ export default defineComponent({
                     h(MessageScope, {
                         key: msgs[i].id,
                         message: msgs[i],
-                        index: i,
-                        total: msgs.length,
                     }, () => slots.default?.({ message: msgs[i] }))
                 );
             }

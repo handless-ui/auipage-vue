@@ -88,7 +88,7 @@
     });
 
     window.addEventListener("resize", function () {
-        if (window.innerWidth > 640) close();
+        if (window.innerWidth > 850) close();
     });
 })();
 
@@ -152,4 +152,90 @@
 
     var root = document.querySelector("main") || document.body;
     Shader.shader(root, { colors: LIGHT });
+}());
+
+/* 页内目录：滚动高亮、chip 自动居中、平滑跳转、抽屉收起 */
+(function () {
+    var links = document.querySelectorAll("[data-toc]");
+    if (!links.length) return;
+
+    var sections = [];
+    var seen = {};
+    for (var i = 0; i < links.length; i++) {
+        var id = links[i].getAttribute("data-toc");
+        if (!id || seen[id]) continue;
+        var section = document.getElementById(id);
+        if (!section || section.tagName !== "SECTION") continue;
+        seen[id] = true;
+        sections.push(section);
+    }
+    sections.sort(function (a, b) {
+        return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+    });
+    if (!sections.length) return;
+
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var chipRow = document.querySelector(".toc-chips-row");
+    var current = "";
+    var ticking = false;
+
+    function sync(id) {
+        if (!id || id === current) return;
+        current = id;
+        for (var i = 0; i < links.length; i++) {
+            var link = links[i];
+            if (link.getAttribute("data-toc") === id) link.setAttribute("aria-current", "true");
+            else link.removeAttribute("aria-current");
+        }
+        if (!chipRow) return;
+        var chip = chipRow.querySelector('.chip[data-toc="' + id + '"]');
+        if (!chip) return;
+        var left = chip.offsetLeft - (chipRow.clientWidth - chip.clientWidth) / 2;
+        chipRow.scrollTo({ left: Math.max(0, left), behavior: reduce ? "auto" : "smooth" });
+    }
+
+    function measure() {
+        ticking = false;
+        var line = Math.min(window.innerHeight * 0.28, 180);
+        var id = sections[0].id;
+        for (var i = 0; i < sections.length; i++) {
+            if (sections[i].getBoundingClientRect().top - line <= 0) id = sections[i].id;
+            else break;
+        }
+        if (window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 2) {
+            id = sections[sections.length - 1].id;
+        }
+        sync(id);
+    }
+
+    function schedule() {
+        if (ticking) return;
+        ticking = true;
+        setTimeout(measure, 80);
+    }
+
+    document.addEventListener("click", function (e) {
+        var link = e.target.closest ? e.target.closest("a[data-toc], .toc-top") : null;
+        if (!link) return;
+        var href = link.getAttribute("href") || "";
+        if (href.charAt(0) !== "#") return;
+        var target = document.getElementById(href.slice(1));
+        if (!target) return;
+        e.preventDefault();
+        if (link.classList.contains("toc-top")) {
+            window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        } else {
+            target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+        }
+        if (history.pushState) history.pushState(null, "", href);
+        var close = document.querySelector('.scrim[data-drawer="close"]');
+        if (close && document.body.classList.contains("drawer-open")) close.click();
+        sync(href.slice(1));
+    });
+
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    window.addEventListener("load", measure);
+    setTimeout(measure, 50);
+    setTimeout(measure, 420);
 }());

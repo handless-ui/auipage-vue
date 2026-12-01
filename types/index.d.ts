@@ -1,22 +1,46 @@
 import type { DefineComponent, Component } from 'vue';
 import type { AdapterType } from './adapter';
+import type { AuiPage } from '@auipage/core';
 
-export { ChatContentType, ChatContentPart, ChatMessage } from "./ChatContent";
-export { ThreadListType, ThreadListItem } from "./ThreadList";
+import type { AuiStore, ChatContentPart, ChatMessage, ThreadListItem } from './store';
+import type { ChatContentType } from './ChatContent';
+import type { ThreadListType } from './ThreadList';
 
-export { ChatTransportAdapter, generator, MessageHistoryAdapter, ThreadListAdapter } from '@auipage/core';
+export type { AuiStore, AuiStoreState, AuiTaskViewStatus, ChatContentPart, ToolCallPart, ChatMessage, ThreadListItem } from './store';
+export type { ChatContentType } from './ChatContent';
+export type { ThreadListType } from './ThreadList';
+
+export {
+    AuiPage,
+    ChatContentRuntime,
+    ThreadListRuntime,
+    ChatTransportAdapter,
+    generator,
+    MessageHistoryAdapter,
+    ThreadListAdapter,
+    toModelMessages,
+} from '@auipage/core';
+export type { AuiEndBy, AuiTaskStatus, TaskEndPayload } from '@auipage/core';
 
 /** render 组件收到的数据 */
 export type ToolRenderProps = {
     args: any;
     result?: any;
     status: "pending" | "success" | "error";
-    /** 历史回读：render 组件当时通过 call 交还的结果 */
+    taskId?: string;
+    stop?: () => boolean;
+    cancel?: () => boolean;
     uiResult?: unknown;
-    /** 历史回读：render 交互的状态 */
     uiStatus?: "success" | "error";
-    /** 实时态：调用后交还工具结果并结束挂起 */
     call?: (result: unknown) => void;
+};
+
+/** core 下发的任务控制句柄 */
+export type ToolControl = {
+    taskId: string;
+    toolCallId: string;
+    stop: () => boolean;
+    cancel: () => boolean;
 };
 
 /** Vue 版工具定义 */
@@ -29,32 +53,16 @@ export type VueTool = {
             parameters: Record<string, unknown>;
         };
     };
-    execute: (args: any) => unknown | Promise<unknown>;
-    render?: Component;
+    execute: (args: any, control?: ToolControl) => unknown | Promise<unknown>;
+    render?: Component<ToolRenderProps>;
 };
 
-/** defineTool 的平铺入参 */
 export type DefineToolOptions = {
     name: string;
     description: string;
     parameters: Record<string, unknown>;
-    execute?: (args: any) => unknown | Promise<unknown>;
-    render?: Component;
-};
-
-/** 工具调用片段 */
-export type ToolCallPart = {
-    type: "tool-call";
-    id: string;
-    name: string;
-    args: any;
-    phase: "pending" | "executing" | "result";
-    status: "pending" | "success" | "error";
-    result?: any;
+    execute?: (args: any, control?: ToolControl) => unknown | Promise<unknown>;
     render?: Component<ToolRenderProps>;
-    call?: (result: unknown) => void;
-    uiResult?: unknown;
-    uiStatus?: "success" | "error";
 };
 
 export declare function defineTool(options: DefineToolOptions): VueTool;
@@ -62,7 +70,23 @@ export declare function defineTool(options: DefineToolOptions): VueTool;
 export declare const AuiRuntimeProvider: DefineComponent<{
     adapter: AdapterType;
     tools?: VueTool[];
+    stopTimeout?: number;
 }>;
+
+export type AuiContextValue = {
+    store: AuiStore;
+    aui: AuiPage;
+};
+export type MessageContextValue = {
+    message: ChatMessage;
+};
+export type ThreadListItemContextValue = {
+    thread: ThreadListItem;
+};
+
+export declare function useAuiContext(): AuiContextValue;
+export declare function useMessageContext(): MessageContextValue;
+export declare function useThreadListItem(): ThreadListItemContextValue;
 
 export declare const ChatContent: ChatContentType;
 export declare const ThreadList: ThreadListType;

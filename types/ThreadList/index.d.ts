@@ -7,12 +7,9 @@ import type {
     PublicProps,
 } from 'vue';
 import type { ThreadListItemType } from "./Item";
+import type { ThreadListItem as StoreThreadListItem } from '../store';
 
-export interface ThreadListItem {
-    threadId: string;
-    title: string;
-    status: 'regular' | 'archived';
-}
+export type ThreadListItem = StoreThreadListItem;
 
 /**
  * 带默认作用域插槽的组件

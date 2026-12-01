@@ -1,9 +1,10 @@
 import type { AdapterType } from "../types/adapter";
-import { defineComponent, Fragment, h, provide, type PropType } from "vue";
+import { defineComponent, Fragment, h, provide, onScopeDispose, type PropType } from "vue";
 import { AuiPage } from "@auipage/core";
-import type { Tool } from "@auipage/core";
+import type { TaskEndPayload, Tool } from "@auipage/core";
 import { createAuiStore } from "./store";
 import { makeRuntimes } from "./runtime";
+import { beginTask, finishTask } from "./runtime/taskLifecycle";
 import { AuiContextKey } from "./Context";
 import type { VueTool } from "./defineTool";
 
@@ -18,6 +19,10 @@ export default defineComponent({
             type: Array as PropType<VueTool[]>,
             default: () => [],
         },
+        stopTimeout: {
+            type: Number,
+            default: undefined,
+        },
     },
     emits: {},
     setup(props, { slots }) {
@@ -31,11 +36,27 @@ export default defineComponent({
             adapter: props.adapter,
             runtime,
             tools: props.tools as unknown as Tool[],
+            stopTimeout: props.stopTimeout,
         });
 
         provide(AuiContextKey, { store, aui });
+
+        let taskStartLength = 0;
+        const onStart = () => {
+            taskStartLength = beginTask(store);
+        };
+
+        const onEnd = (payload: TaskEndPayload) => {
+            finishTask(store, payload, taskStartLength);
+        };
+
+        aui.on("task:start", onStart).on("task:end", onEnd);
+        onScopeDispose(() => {
+            aui.off("task:start", onStart).off("task:end", onEnd);
+        });
 
         // 对齐 React 的 Context.Provider：不渲染任何外层 DOM
         return () => h(Fragment, null, slots.default?.());
     },
 });
+

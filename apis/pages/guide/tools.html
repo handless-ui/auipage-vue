@@ -22,8 +22,9 @@ export default defineTool({
 </div>
   <div class="table-wrap"><table class="spec">
   <thead><tr><th>字段</th><th>必填</th><th>说明</th></tr></thead>
-  <tbody><tr><td><code>name</code></td><td>是</td><td>工具名，对应模型工具描述里的 <code>function.name</code>。</td></tr><tr><td><code>description</code></td><td>是</td><td>给模型看的说明，写清“什么时候该用”。</td></tr><tr><td><code>parameters</code></td><td>是</td><td>入参 JSON Schema，无入参也要给空的 object。</td></tr><tr><td><code>execute</code></td><td>否</td><td>页面侧执行函数，可同步或异步；省略时按空执行兜底。</td></tr><tr><td><code>render</code></td><td>否</td><td>Vue 交互组件；缺省时 <code>execute</code> 的返回值就是最终结果。</td></tr></tbody>
+  <tbody><tr><td><code>name</code></td><td>是</td><td>工具名，对应模型工具描述里的 <code>function.name</code>。</td></tr><tr><td><code>description</code></td><td>是</td><td>给模型看的说明，写清“什么时候该用”。</td></tr><tr><td><code>parameters</code></td><td>是</td><td>入参 JSON Schema，无入参也要给空的 object。</td></tr><tr><td><code>execute</code></td><td>否</td><td>页面侧执行函数，可同步或异步；第二个参数提供 <code>taskId / toolCallId / stop / cancel</code>（<b>0.2.0 新增</b>），省略时按空执行兜底。</td></tr><tr><td><code>render</code></td><td>否</td><td>Vue 交互组件；组件 props 里的 <code>taskId / stop / cancel</code> 为 <b>0.2.0 新增</b>。缺省时 <code>execute</code> 的返回值就是最终结果。</td></tr></tbody>
 </table></div>
+  <div class="note" style="margin-top:14px"><b>版本标记：</b><code>execute</code> 的控制句柄与 render 组件 props 里的 <code>taskId / stop / cancel</code> 均为 <b>0.2.0 新增</b>；0.1.0 只有普通入参与结果。</div>
 </div>
 </section>
 
@@ -37,6 +38,9 @@ export default defineTool({
     args: any;                                  // 模型解析出的入参
     result?: any;                               // execute 的结果（异常时为错误对象）
     status: "pending" | "success" | "error";    // execute 状态
+    taskId?: string;                            // 当前任务 id（0.2.0 新增）
+    stop?: () => boolean;                       // 主动结束本轮（内容保留，0.2.0 新增）
+    cancel?: () => boolean;                     // 取消本轮（界面回滚，0.2.0 新增）
     call?: (result: unknown) =&gt; void;           // 【实时态】交还结果、结束挂起
     uiResult?: unknown;                         // 【历史回读】当时交还的结果
     uiStatus?: "success" | "error";             // 【历史回读】交互状态
@@ -84,6 +88,8 @@ export default defineTool({
     &lt;/div&gt;
 &lt;/template&gt;</pre></div>
 </div>
+  <p style="margin-top:14px">实时态下 <code>stop / cancel</code> 由 core 注入（<b>0.2.0 新增</b>），工具卡片可以直接提供「结束本轮」「取消本轮」按钮；历史回读态它们为空。</p>
+  <p style="margin-top:14px">工具自己的 <code>execute</code> 也能拿到同名控制句柄：<code>execute(args, { taskId, toolCallId, stop, cancel })</code>（<b>0.2.0 新增</b>），适合长任务自行中止。</p>
   <p style="margin-top:14px">完整链路：<code>execute</code> 拿候选 → core 把 <code>{ render, status, result }</code> 交给页面 →
   卡片进入 <code>executing</code> 并挂载组件 → 用户点击 → <code>call(fruit)</code> → core
   <code>response("tool-result", ...)</code> 回传后端 → 再次回调写入 <code>uiResult</code>，组件转只读留在页面上。</p>

@@ -1,5 +1,15 @@
 import { ThreadListRuntime } from "@auipage/core";
-import type { AuiStore } from "../store";
+import type { AuiStore, ThreadListItem } from "../store";
+
+/** core 的 Thread 只保证 threadId；title / archived 可选，入口统一成 UI 的 status 模型 */
+export function toThreadItem(t: any): ThreadListItem {
+    const archived = t?.archived === true || t?.status === "archived";
+    return {
+        threadId: t?.threadId,
+        title: typeof t?.title === "string" ? t.title : undefined,
+        status: archived ? "archived" : "regular",
+    };
+}
 
 /**
  * 生成 core ThreadListRuntime 的 Vue 版实现
@@ -8,20 +18,12 @@ import type { AuiStore } from "../store";
 export function makeThreadListRuntime(store: AuiStore) {
     return new ThreadListRuntime({
         init(threads: any[]) {
-            store.threads = (threads || []).map((t) => ({
-                threadId: t.threadId,
-                title: t.title,
-                status: t.status || "regular",
-            }));
+            store.threads = (threads || []).map(toThreadItem);
         },
 
         append(thread: any) {
             // 对齐 React 版：头部添加（最新的在最上面）
-            store.threads.unshift({
-                threadId: thread.threadId,
-                title: thread.title,
-                status: thread.status || "regular",
-            });
+            store.threads.unshift(toThreadItem(thread));
         },
 
         active(threadId: string | undefined) {

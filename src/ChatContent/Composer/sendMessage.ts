@@ -3,26 +3,25 @@ import type { AuiPage } from "@auipage/core";
 
 /**
  * 发送消息共享逻辑
- * 和 React 版一致：清空输入 → 调 aui.sendMessage → 维护 isExecuting
+ * 执行态由 core 的 task:start / task:end 驱动，这里只负责清空输入与错误兜底
  */
 export async function sendMessage(aui: AuiPage, store: AuiStore) {
     const text = store.composerValue.trim();
-    if (!text || store.isExecuting) return;
+    if (!text || aui.isExecuting) return;
 
     store.composerValue = "";
 
-    // 构造 user message
     const message = {
         role: "user" as const,
         content: [{ type: "text", text }],
     };
 
-    store.isExecuting = true;
     try {
         await aui.sendMessage(message);
-    } catch (e) {
-        // core 内部已经打印，这里不再处理
-    } finally {
-        store.isExecuting = false;
+    } catch (err: any) {
+        // 用户取消不算失败，界面已经回滚
+        if (err === "已取消") return;
+        store.error = err?.message || String(err);
+        if (!store.composerValue) store.composerValue = text;
     }
 }

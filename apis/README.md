@@ -44,7 +44,7 @@ apis/
 
 ```bash
 npm run docs                      # 生成 docs/
-npm run docs:dev                  # 生成 + 本地预览：http://localhost:20001/docs/ （改 apis 自动重建）
+npm run docs:dev                  # 生成 + 本地预览：http://localhost:20001/docs/index.html （改 apis 自动重建）
 node apis/build.mjs --check       # 只检查站内死链，不动文件
 ```
 
@@ -59,11 +59,13 @@ node apis/build.mjs --check       # 只检查站内死链，不动文件
 - 首行是 front-matter：`<!--meta { "title": "…", "desc": "…", "section": "guide", "demos": false }-->`
   - `section`：当前页属于哪一组导航，给 `{{in:…}}` 用
   - `demos`：是否需要底部演示脚本（`{{#if demos}}` 包住的 runtime.js）
-  - `toc`：`"inline"` 正文里插目录、`"rail"` 正文右侧插目录、不写就不生成
+  - `toc`：`"inline"` 正文里插旧式目录、`"rail"` 正文右侧加 sticky 页内目录并启用 chips / 左侧树小节、不写或 `false` 不生成
 - 正文里 `{{base}}` 表示「到站点根的相对前缀」，页面在第几级目录都不用改；
   资源的 `?v=` 由生成器算指纹，不用手写版本号。
-- 目录自动生成：从每个 `<section id="…">` 里的 `<h2>` 取标题；
-  目录文案想比标题短，就在 section 上加 `data-toc-label="短名"`。
+- 目录自动生成：从每个带 `.idx` 的 `<section>` 里取标题，并按序号补 `id="s-01"`；
+  少于 3 节不生成目录。目录文案想比标题短，就在 section 上加 `data-toc-label="短名"`。
+- 首页的 `[data-demo]` 不再随页面立即加载；`runtime.js` 等它进入视野附近后，在空闲窗口再拉
+  `dist` / CDN，期间使用固定高度骨架和“应用资源正在拉取中...”提示，失败时显示静态预览与重试。
 - 代码示例里出现 `{{ }}` 这种像模板的写法，用 `{{#raw}}…{{/raw}}` 包住，会原样输出。
 
 ## 代码着色

@@ -1,4 +1,4 @@
-<!--meta {"title": "@auipage/vue · 智能体页面的无头组件库", "desc": "auipage/vue 提供 ChatContent、ThreadList 与三套适配器：状态机归库、界面归你，消息流与会话切换不用从零搭。", "section": "home", "demos": true}-->
+<!--meta {"title": "@auipage/vue · 智能体页面的无头组件库", "desc": "auipage/vue 提供 ChatContent、ThreadList 与三套适配器：状态机归库、界面归你，消息流与会话切换不用从零搭。", "demos": false, "section": "home", "toc": false}-->
 <section class="hero">
   <div class="hero-inner">
     <div>
@@ -18,8 +18,8 @@
         <a class="btn btn-ghost" href="{{base}}guide/installation.html">先看安装</a>
       </div>
     </div>
-    <aside class="hero-flow" aria-label="一条消息的六步归属：库接管 03–04，其余四步归你">
-      <div class="hf-bar"><span>ONE MESSAGE / 6 STEPS</span><span class="hf-live"><i></i>FLOW MAP</span></div>
+    <aside class="hero-flow is-tryable" data-agent-open role="button" tabindex="0" aria-haspopup="dialog" aria-label="在线试用 @auipage/vue 完整助手，点击打开">
+      <div class="hf-bar"><span>ONE MESSAGE / 6 STEPS</span><span class="hf-live"><i></i>ONLINE DEMO</span></div>
       <div class="hf-stage">
         <div class="hf-row">
           <div class="hf-node is-you"><span class="hf-no">01</span><b>输入框</b><em>Composer</em></div>
@@ -40,7 +40,7 @@
       <div class="hf-foot">
         <span><i class="hf-dot is-lib"></i>03–04 库接管</span>
         <span><i class="hf-dot is-you"></i>其余 4 步归你</span>
-        <a href="{{base}}guide/runtime.html">完整链路 →</a>
+        <span class="hf-try">点击卡片在线尝试 <b>→</b></span>
       </div>
     </aside>
   </div>
@@ -103,19 +103,23 @@
     <div class="section-head"><span class="no">03</span><h2>组件总览</h2></div>
     <div class="table-wrap"><table class="spec">
   <thead><tr><th>组件</th><th>渲染标签</th><th>作用</th></tr></thead>
-  <tbody><tr><td><code>ChatContent.Root</code></td><td><code>div</code></td><td>聊天区域根容器</td></tr><tr><td><code>ChatContent.Viewport</code></td><td><code>div</code></td><td>滚动视口，新消息与流式增量自动滚到底</td></tr><tr><td><code>ChatContent.Messages</code></td><td><code>div</code></td><td>遍历消息，提供 <code>{ message }</code> 插槽</td></tr><tr><td><code>ChatContent.Parts</code></td><td><code>span</code></td><td>遍历片段，提供 <code>{ part }</code> 插槽</td></tr><tr><td><code>Composer.Root / Input / Send</code></td><td><code>form</code> / <code>textarea</code> / <code>button</code></td><td>输入区三件，执行中自动禁用发送</td></tr><tr><td><code>ThreadList.*</code></td><td><code>div</code> / <code>button</code> / <code>span</code></td><td>会话的新建、切换、归档、删除</td></tr></tbody>
+  <tbody><tr><td><code>ChatContent.Root</code></td><td><code>div</code></td><td>聊天区域根容器</td></tr><tr><td><code>ChatContent.Viewport</code></td><td><code>div</code></td><td>滚动视口，新消息与流式增量自动滚到底</td></tr><tr><td><code>ChatContent.Messages</code></td><td><code>div</code></td><td>遍历消息，提供 <code>{ message }</code> 插槽</td></tr><tr><td><code>ChatContent.Parts</code></td><td><code>span</code></td><td>遍历片段，提供 <code>{ part }</code> 插槽</td></tr><tr><td><code>Composer.Root / Input / Send / Stop / Cancel</code></td><td><code>form</code> / <code>textarea</code> / <code>button</code></td><td>输入区五件，执行中自动禁用发送；Stop / Cancel 为 0.2.0 新增</td></tr><tr><td><code>ThreadList.*</code></td><td><code>div</code> / <code>button</code> / <code>span</code></td><td>会话的新建、切换、归档、删除</td></tr></tbody>
 </table></div>
   </section>
 
   <section class="section">
-    <div class="section-head"><span class="no">04</span><h2>真实组件跑在这里</h2></div>
-    <div class="demo">
-      <div class="demo-head"><span class="dot"></span>LIVE WORKBENCH<span class="right">dist 产物 + 内存适配器 · 消息逐字流式输出</span></div>
-      <div class="demo-body" data-demo="workbench"></div>
+    <div class="section-head"><span class="no">04</span><h2>在线体验</h2></div>
+    <div class="agent-cta">
+      <div class="agent-cta-copy">
+        <span class="agent-cta-kicker">LIVE WORKBENCH / VUE 3</span>
+        <h3>用 Vue 文档里的 @auipage/vue 说明，回答这套项目自己的问题。</h3>
+        <p>会话分组、归档、工具卡、模型设置和移动端抽屉都在。默认演示模型；也可以在设置里接 Ollama 或任意 OpenAI 兼容网关，配置和会话只写本机 localStorage。</p>
+        <div class="agent-cta-chips"><span>@auipage/vue 是什么</span><span>这一页属于哪个分组</span><span>文档索引收录了多少</span></div>
+      </div>
+      <button class="btn agent-cta-btn" type="button" data-agent-open>打开完整助手 →</button>
     </div>
     <div class="note" style="margin-top:14px">
-      上面这块界面是 <code>dist/auipage-vue.iife.js</code> 加一份普通的 CSS：
-      组件没有样式，"好看"完全由文档自己这份样式表负责 —— 换成你的设计系统只是另一份 CSS 的事。
+      助手按本项目自己的文档索引回答，不会套用另一个框架的说明。入口在首屏 Hero 右侧的流程图卡片，也可以点这里的按钮打开；窄屏自动切到全屏，会话列表收进左侧抽屉。
     </div>
   </section>
 
@@ -148,6 +152,8 @@
             &lt;ChatContent.Composer.Root&gt;
                 &lt;ChatContent.Composer.Input /&gt;
                 &lt;ChatContent.Composer.Send&gt;发送&lt;/ChatContent.Composer.Send&gt;
+                    &lt;ChatContent.Composer.Stop&gt;停止&lt;/ChatContent.Composer.Stop&gt;
+                    &lt;ChatContent.Composer.Cancel&gt;取消&lt;/ChatContent.Composer.Cancel&gt;
             &lt;/ChatContent.Composer.Root&gt;
         &lt;/ChatContent.Root&gt;
     &lt;/AuiRuntimeProvider&gt;
@@ -155,3 +161,20 @@
 </div>
   </section>
 </div>
+
+<div class="agent-modal" data-agent-modal hidden>
+  <div class="agent-modal-backdrop" data-agent-close></div>
+  <div class="agent-modal-panel" role="dialog" aria-modal="true" aria-labelledby="agent-modal-title">
+    <header class="agent-modal-head">
+      <div class="agent-modal-title-wrap">
+        <b id="agent-modal-title">@auipage/vue · 文档助手</b>
+        <span>在线体验 · 支持模型配置 · 数据只存本机</span>
+      </div>
+      <button class="agent-modal-close" type="button" data-agent-close aria-label="关闭助手">×</button>
+    </header>
+    <div class="agent-modal-body">
+      <iframe data-agent-frame title="@auipage/vue 文档助手" allow="clipboard-write"></iframe>
+    </div>
+  </div>
+</div>
+<script src="{{base}}assets/js/agent-modal.js" data-agent-frame="{{base}}agent-frame.html"></script>

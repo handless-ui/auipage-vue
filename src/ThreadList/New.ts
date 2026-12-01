@@ -3,19 +3,28 @@ import { useAuiContext } from "../Context";
 
 export default defineComponent({
     name: "ThreadList.New",
+    inheritAttrs: false,
     setup(_props, { slots, attrs }) {
-        const { aui } = useAuiContext();
+        const { aui, store } = useAuiContext();
 
         return () => {
+            const isExecuting = store.isExecuting;
+            const attrsDisabled =
+                attrs.disabled !== undefined && attrs.disabled !== false;
+            // 摘出 onClick，避免 attrs 与显式 onClick 被 h() 合并后再手动调用两次
+            const { onClick, ...rest } = attrs;
             return h(
                 "button",
                 {
-                    ...attrs,
+                    ...rest,
                     type: "button",
+                    disabled: attrsDisabled || isExecuting,
+                    "data-disabled": isExecuting || undefined,
                     class: ["aui-thread-list-new", attrs.class].filter(Boolean).join(" "),
                     onClick: (e: MouseEvent) => {
                         e.preventDefault();
-                        aui.newThread();
+                        if (!aui.isExecuting) aui.newThread();
+                        (onClick as ((e: MouseEvent) => void) | undefined)?.(e);
                     },
                 },
                 slots.default?.()

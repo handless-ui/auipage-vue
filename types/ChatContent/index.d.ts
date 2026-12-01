@@ -7,39 +7,10 @@ import type {
     PublicProps,
 } from 'vue';
 import type { ChatContentComposerType } from './Composer';
-import type { ToolRenderProps } from '../index';
+import type { ChatContentPart as StoreChatContentPart, ChatMessage as StoreChatMessage } from '../store';
 
-/**
- * 对话片段，直接对齐 src/store.ts 的 ChatContentPart 判别联合
- * 注意：tool-call 分支没有 text 字段，访问前必须先按 type/"text" in p 收窄
- */
-export type ChatContentPart =
-    | { type: "text"; text: string }
-    | { type: "loading"; text: string }
-    | { type: "thinking"; text: string }
-    | ToolCallPartLocal;
-
-/** 工具调用片段（本文件本地声明，避免跨 src 相对路径） */
-export type ToolCallPartLocal = {
-    type: "tool-call";
-    id: string;
-    name: string;
-    args: any;
-    phase: "pending" | "executing" | "result";
-    status: "pending" | "success" | "error";
-    result?: any;
-    render?: any;
-    call?: (result: unknown) => void;
-    uiResult?: unknown;
-    uiStatus?: "success" | "error";
-};
-
-/** 单条消息，对齐 src/store.ts 的 ChatMessage */
-export type ChatMessage = {
-    id: string;
-    role: "user" | "assistant";
-    parts: ChatContentPart[];
-};
+export type ChatContentPart = StoreChatContentPart;
+export type ChatMessage = StoreChatMessage;
 
 /**
  * 带默认作用域插槽的组件

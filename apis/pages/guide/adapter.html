@@ -29,6 +29,7 @@
         // messages        本轮新发送的消息
         // context.history 已入库的历史消息组
         // context.tools   注册的前端工具描述
+        // context.signal  取消信号，透传到底层 fetch
     },
     response(name, data) { /* 工具结果回传 */ },
 });</pre></div>
@@ -93,22 +94,29 @@ new ChatTransportAdapter({
     async delete(threadId) {},
 });</pre></div>
 </div>
+  <p style="margin-top:12px"><code>context.signal</code> 是 <code>AbortSignal</code>（0.2.0 新增）：调用 <code>stop()</code> / <code>cancel()</code> 时由 core abort。
+  把它原样传给底层 <code>fetch</code>，取消才能真正中断网络请求；不接则取消只在页面侧生效。</p>
   <div class="table-wrap"><table class="spec">
   <thead><tr><th>方法</th><th>时机与行为</th></tr></thead>
   <tbody><tr><td><code>list</code></td><td>Provider 挂载时调用一次。</td></tr><tr><td><code>new</code></td><td>新会话发送第一条消息时调用；返回假值会中止本轮后续流程。</td></tr><tr><td><code>archive</code></td><td>归档；归档的是当前会话时自动回到新建态。</td></tr><tr><td><code>unarchive</code></td><td>取消归档，不自动切换会话。</td></tr><tr><td><code>delete</code></td><td>删除；删的是当前会话时自动回到新建态。</td></tr></tbody>
 </table></div>
-  <p style="margin-top:16px">会话对象的最小约定：</p>
+  <p style="margin-top:16px">会话对象的最小约定（core 0.2.0 的 <code>Thread</code>）：</p>
   <div class="code">
   <div class="code-head"><span class="file">types.ts</span><button data-copy="">复制</button></div>
-  <div class="code-body"><pre>interface ThreadListItem {
+  <div class="code-body"><pre>interface Thread {
     threadId: string;                 // 必填，列表 key 与操作都靠它
-    title: string;
-    status: "regular" | "archived";
+    title?: string;                   // 可选，界面缺省回退「新会话」
+    archived?: boolean;               // 可选，true 表示已归档
+    [key: string]: unknown;           // 其它业务字段原样保留
 }</pre></div>
 </div>
+  <p style="margin-top:12px">列表组件内部会把它归一化成 UI 的 <code>status: "regular" | "archived"</code>：
+  <code>archived === true</code> 即归档。不要同时维护两套状态字段。</p>
   <div class="note" style="margin-top:14px">
     <b><code>threadId</code> 是列表的 key。</b>新会话会 unshift 到列表头部，没有稳定 key 时 Vue 按位置复用组件，会出现数据错位。
   </div>
+  <p style="margin-top:12px">需要把历史消息转成模型入参时，直接用 core 的
+  <code>toModelMessages()</code>：它会跳过尚未结束的 tool-call，并给缺少 id 的调用补稳定 id。</p>
 </div>
 </section>
 

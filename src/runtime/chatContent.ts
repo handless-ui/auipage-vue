@@ -13,10 +13,13 @@ import type { VueTool } from "../defineTool";
  *
  * @param toolsByName 前端工具注册表（name → tool），历史回读时用它找回 render 组件
  */
-function toChatContentPart(
+export function toChatContentPart(
     raw: any,
-    toolsByName: Record<string, VueTool>
+    toolsByName: Record<string, VueTool>,
+    fallbackKey: string
 ): ChatContentPart {
+    // 历史片段经常没有 id；同一个工具调用两次时不能退回 name，否则 key 重复
+    const partId = raw.id ?? `${raw.name}-${fallbackKey}`;
     switch (raw.type) {
         case "text":
         case "loading":
@@ -34,9 +37,9 @@ function toChatContentPart(
             if (hasUi && render) {
                 return {
                     type: "tool-call",
-                    id: raw.id ?? raw.name,
+                    id: partId,
                     name: raw.name,
-                    args: raw.args,
+                    args: raw.args ?? {},
                     phase: "executing",
                     status: raw.status,
                     result: raw.result,
@@ -49,9 +52,9 @@ function toChatContentPart(
             // 工具已下线（查不到组件）或本来就是无 render 工具 → 统一结果卡片
             return {
                 type: "tool-call",
-                id: raw.id ?? raw.name,
+                id: partId,
                 name: raw.name,
-                args: raw.args,
+                args: raw.args ?? {},
                 phase: "result",
                 status: hasUi ? raw.ui.status : raw.status,
                 result: hasUi ? raw.ui.result : raw.result,
@@ -82,10 +85,12 @@ function pushMessagePart(
     const last = store.messages[store.messages.length - 1];
     if (last && last.role === role) {
         last.parts.push(part);
+        store.contentVersion++;
         return last.id;
     }
     const id = genMessageId();
     store.messages.push({ id, role, parts: [part] });
+    store.contentVersion++;
     return id;
 }
 
@@ -129,7 +134,9 @@ export function makeChatContentRuntime(store: AuiStore, tools: VueTool[] = []) {
                 // 硬约束：loading 片段不进入历史渲染
                 const parts = (m.content || [])
                     .filter((c: any) => c.type !== "loading")
-                    .map((c: any) => toChatContentPart(c, toolsByName));
+                    .map((c: any, j: number) =>
+                        toChatContentPart(c, toolsByName, `${i}-${j}`)
+                    );
                 // 过滤后为空的消息直接丢弃，避免空气泡
                 if (parts.length) {
                     mapped.push({
@@ -140,6 +147,7 @@ export function makeChatContentRuntime(store: AuiStore, tools: VueTool[] = []) {
                 }
             });
             store.messages = mapped;
+            store.contentVersion++;
         },
 
         // 追加消息
@@ -153,7 +161,7 @@ export function makeChatContentRuntime(store: AuiStore, tools: VueTool[] = []) {
                 content.type === "loading" ||
                 content.type === "thinking"
             ) {
-                const part = toChatContentPart(content, toolsByName);
+                const part = toChatContentPart(content, toolsByName, String(Date.now()));
                 const targetId = pushMessagePart(store, narrowedRole, part);
 
                 return (delta: string) => {
@@ -163,6 +171,7 @@ export function makeChatContentRuntime(store: AuiStore, tools: VueTool[] = []) {
                         text: string;
                     };
                     lastPart.text = (lastPart.text || "") + delta;
+                    store.contentVersion++;
                 };
             }
 
@@ -172,7 +181,7 @@ export function makeChatContentRuntime(store: AuiStore, tools: VueTool[] = []) {
                     type: "tool-call",
                     id: content.id,
                     name: content.name,
-                    args: content.args,
+                    args: content.args ?? {},
                     phase: "pending",
                     status: "pending",
                 };
@@ -198,7 +207,11 @@ export function makeChatContentRuntime(store: AuiStore, tools: VueTool[] = []) {
                         target.status = data.status;
                         target.result = data.result;
                         target.render = data.render;
+                        target.taskId = data.taskId;
+                        target.stop = data.stop;
+                        target.cancel = data.cancel;
                         target.call = (r: unknown) => resolveFn(r);
+                        store.contentVersion++;
                         return waiting;
                     }
 
@@ -208,6 +221,7 @@ export function makeChatContentRuntime(store: AuiStore, tools: VueTool[] = []) {
                         target.uiResult = data.result;
                         target.uiStatus = data.status;
                         target.call = undefined;
+                        store.contentVersion++;
                         return undefined;
                     }
 
@@ -216,6 +230,7 @@ export function makeChatContentRuntime(store: AuiStore, tools: VueTool[] = []) {
                         target.phase = "result";
                         target.status = data.status;
                         target.result = data.result;
+                        store.contentVersion++;
                         return undefined;
                     }
 
@@ -224,7 +239,7 @@ export function makeChatContentRuntime(store: AuiStore, tools: VueTool[] = []) {
             }
 
             // 兜底
-            const part = toChatContentPart(content, toolsByName);
+            const part = toChatContentPart(content, toolsByName, String(Date.now()));
             pushMessagePart(store, narrowedRole, part);
             return undefined;
         },
