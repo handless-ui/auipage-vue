@@ -1,4 +1,4 @@
-/* @auipage/react 文档首页：Hero / 04 节入口 → 完整助手弹框
+/* @auipage/vue 文档首页：Hero / 04 节入口 → 完整助手弹框
  *
  * 只负责外壳：打开、关闭、ESC、遮罩、焦点归还、首次懒加载 iframe。
  * 助手 UI 与模型设置全部由 docs/agent-frame.html 里的 @auipage/agent 成品提供。

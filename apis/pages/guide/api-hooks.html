@@ -1,0 +1,136 @@
+<!--meta {"title": "Hooks 与上下文 · @auipage/vue 文档", "desc": "useAuiContext、useMessageContext、useThreadListItem 与 store 字段、方法。", "section": "guide", "demos": false}-->
+<div class="pagehead"><span class="ph-deco" aria-hidden="true"></span><div class="crumbs"><a href="{{base}}index.html">文档</a><span class="sep">/</span><span>API</span><span class="sep">/</span><span>Hooks 与上下文</span></div>
+<h1><em>API 12</em>Hooks 与上下文</h1>
+<p class="lede">三个 composable 各管一层：全局运行时、当前消息、当前会话项。自定义组件要拿数据，只走它们，不要从 DOM 反推。</p>
+<div class="badges"><span class="badge">useAuiContext</span><span class="badge">useMessageContext</span><span class="badge">useThreadListItem</span></div></div>
+
+<section class="block">
+  <div class="block-head"><span class="idx">01</span><h2>useAuiContext</h2></div>
+  <div class="prose">
+  <div class="code">
+  <div class="code-head"><span class="file">useAuiContext.ts</span><button data-copy="">复制</button></div>
+  <div class="code-body"><pre>const { store, aui } = useAuiContext();
+// store.messages / threads / isExecuting / taskStatus / error ...
+// aui.sendMessage() / stop() / cancel() / activeThread() ...</pre></div>
+</div>
+  <p style="margin-top:14px">必须在 <code>AuiRuntimeProvider</code> 子树内调用，否则抛 <code>AuiContext not found</code>。它返回的是引用，不是快照：在 <code>computed</code> / 模板 / <code>watch</code> 里读会自动追踪。</p>
+</div>
+</section>
+
+<section class="block">
+  <div class="block-head"><span class="idx">02</span><h2>store 字段与方法</h2></div>
+  <div class="prose">
+  <div class="table-wrap"><table class="spec">
+  <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>messages</code></td><td><code>ChatMessage[]</code></td><td>当前会话的界面消息，含正在流式的最后一条</td></tr>
+    <tr><td><code>threads</code></td><td><code>ThreadListItem[]</code></td><td>会话列表，顺序由适配器决定</td></tr>
+    <tr><td><code>activeThreadId</code></td><td><code>string?</code></td><td>当前会话；新建态为 <code>undefined</code></td></tr>
+    <tr><td><code>composerValue</code></td><td><code>string</code></td><td>输入框内容</td></tr>
+    <tr><td><code>isExecuting</code></td><td><code>boolean</code></td><td>是否有任务在执行</td></tr>
+    <tr><td><code>taskStatus</code></td><td><code>idle | running | complete | stopped | cancelled | error</code></td><td>任务视图状态</td></tr>
+    <tr><td><code>endBy</code></td><td><code>"user" | "tool"?</code></td><td>主动结束的发起方</td></tr>
+    <tr><td><code>error</code></td><td><code>string | null</code></td><td>最近一次任务错误文案</td></tr>
+    <tr><td><code>contentVersion</code></td><td><code>number</code></td><td>内容版本号，随文本/工具/消息变化自增</td></tr>
+  </tbody>
+</table></div>
+  <p style="margin-top:14px"><b>store 是什么：</b>Vue 版没有 React 的 <code>getState / setState / subscribe</code>。它是 <code>reactive(AuiStoreState)</code> 普通对象，字段可以直接读写，模板/computed/watch 自动追踪；这和 React 的 zustand hook 用法不同，不要照搬 <code>store((s) =&gt; s.messages)</code>。</p>
+  <div class="note" style="margin-top:14px"><b>只读约定（运行时字段）。</b><code>messages</code> 与 <code>threads</code> 由 runtime 维护。业务要发消息用 <code>aui.sendMessage()</code>，要切会话用 <code>aui.activeThread()</code>；直接 push / 整体赋值会让历史入库与任务状态脱节。纯 UI 字段例外：<code>composerValue</code> 可以直接改，<code>Composer.Input</code> 也是直接写它。</div>
+</div>
+</section>
+
+<section class="block">
+  <div class="block-head"><span class="idx">03</span><h2>useMessageContext</h2></div>
+  <div class="prose">
+  <p>只在 <code>ChatContent.Messages</code> 的插槽子树里可用，返回当前消息：</p>
+  <div class="code">
+  <div class="code-head"><span class="file">Bubble.vue</span><button data-copy="">复制</button></div>
+  <div class="code-body"><pre>&lt;script setup lang="ts"&gt;
+import { useMessageContext } from "@auipage/vue";
+
+const { message } = useMessageContext();
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;article :data-role="message.role"&gt;
+    &lt;slot /&gt;
+  &lt;/article&gt;
+&lt;/template&gt;</pre></div>
+</div>
+  <p style="margin-top:14px">典型用法是把气泡样式封成组件，外层 <code>Messages</code> 插槽只写 <code>&lt;Bubble&gt;</code>，气泡内部自己拿 <code>message</code>。不要在 <code>Parts</code> 里再取一次消息。</p>
+</div>
+</section>
+
+<section class="block">
+  <div class="block-head"><span class="idx">04</span><h2>useThreadListItem</h2></div>
+  <div class="prose">
+  <p>只在 <code>ThreadList.Items</code> 的插槽子树里可用，返回当前会话项：</p>
+  <div class="code">
+  <div class="code-head"><span class="file">ThreadRow.vue</span><button data-copy="">复制</button></div>
+  <div class="code-body"><pre>&lt;script setup lang="ts"&gt;
+import { computed } from "vue";
+import { useThreadListItem } from "@auipage/vue";
+
+const { thread } = useThreadListItem();
+const isArchived = computed(() =&gt; thread.status === "archived");
+&lt;/script&gt;</pre></div>
+</div>
+  <p style="margin-top:14px"><code>thread</code> 是响应式对象：列表 unshift、状态变化时，插槽里的组件会拿到最新值，不需要重新渲染整棵树。</p>
+</div>
+</section>
+
+<section class="block">
+  <div class="block-head"><span class="idx">05</span><h2>组合示例：自定义头部</h2></div>
+  <div class="prose">
+  <div class="code">
+  <div class="code-head"><span class="file">ChatHeader.vue</span><button data-copy="">复制</button></div>
+  <div class="code-body"><pre>&lt;script setup lang="ts"&gt;
+import { computed } from "vue";
+import { useAuiContext } from "@auipage/vue";
+
+const { store, aui } = useAuiContext();
+
+const title = computed(() =&gt; {
+    if (!store.activeThreadId) return "新会话";
+    const t = store.threads.find(x =&gt; x.threadId === store.activeThreadId);
+    return t?.title ?? "新会话";
+});
+
+const statusText = computed(() =&gt; ({
+    idle: "",
+    running: "正在回复…",
+    complete: "已完成",
+    stopped: "已停止",
+    cancelled: "已取消",
+    error: store.error ?? "出错了"
+}[store.taskStatus]));
+&lt;/script&gt;</pre></div>
+</div>
+  <p style="margin-top:14px">这类派生数据放在业务组件里算，不要塞回 store；store 只保存运行时真正拥有的状态。</p>
+</div>
+</section>
+
+<section class="block">
+  <div class="block-head"><span class="idx">06</span><h2>任务结束监听</h2></div>
+  <div class="prose">
+  <p>需要“一轮结束后做点什么”（埋点、刷新配额、提示音），用 <code>aui.on("task:end")</code>：</p>
+  <div class="code">
+  <div class="code-head"><span class="file">analytics.ts</span><button data-copy="">复制</button></div>
+  <div class="code-body"><pre>const { aui } = useAuiContext();
+
+const onEnd = (payload: TaskEndPayload) =&gt; {
+    // payload: taskId / threadId / message / status / by? / displayed?
+    report(payload.status);
+};
+
+onMounted(() =&gt; aui.on("task:end", onEnd));
+onBeforeUnmount(() =&gt; aui.off("task:end", onEnd));</pre></div>
+</div>
+  <p style="margin-top:14px">四种结束状态：<code>complete</code>（正常完成）、<code>stopped</code>（主动停止，内容保留）、<code>cancelled</code>（取消，界面回滚，带 <code>displayed</code> 快照）、<code>error</code>（异常）。务必在卸载时 <code>off</code>，否则组件销毁后回调仍在跑。</p>
+</div>
+</section>
+
+<nav class="pager">
+<a href="{{base}}guide/api-thread-list.html"><span class="dir">← 上一页</span><span class="name">ThreadList</span></a>
+<a class="next" href="{{base}}guide/api-tool.html"><span class="dir">下一页 →</span><span class="name">defineTool</span></a>
+  </nav>

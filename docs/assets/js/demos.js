@@ -1,4 +1,4 @@
-/* @auipage/react 文档 demo
+/* @auipage/vue 文档 demo
  *
  * 首页 LIVE WORKBENCH 直接复用 auipage-master 的完整站内助手产物：
  * 会话分组、归档、模型设置、演示模型、Ollama / OpenAI 兼容网关、移动端抽屉都在里面。

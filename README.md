@@ -1,8 +1,8 @@
 # @auipage/vue
 
-**用 Vue 3 做智能体应用，不用从零搭状态机。**
+**基于 [auipage](https://handless-ui.github.io/auipage) 的 Vue 3 无头组件库。**
 
-消息流、会话列表、工具调用、流式拼接，这些容易写错的部分归库；界面、品牌、后端，仍然归你。
+对话状态机在 `@auipage/core`；`@auipage/vue` 只把状态接进 Vue 的 Provider、响应式 store、组件与作用域插槽。界面、品牌、后端，仍然归你。
 
 [![npm](https://img.shields.io/npm/v/@auipage/vue.svg)](https://www.npmjs.com/package/@auipage/vue)
 [![license](https://img.shields.io/npm/l/@auipage/vue.svg)](https://github.com/handless-ui/auipage-vue/blob/master/LICENSE)
@@ -11,20 +11,20 @@
 
 <img src="./docs/assets/img/readme-hero.svg" alt="智能体应用五层架构：界面层、装配层、接缝层、状态层、模型层" width="1200">
 
-> 五层里只有 01 和 05 是你的业务：写页面、写后端。中间三层交给库。
+> 五层里，01 和 05 归你：写页面、写后端；02 是 `@auipage/vue` 的装配，04 的状态机在 `@auipage/core`，03 的接缝仍由你实现。
 
-## 设计原理：只接管中间一层
+## 设计原理：状态机在 core，组件在 Vue
 
-<img src="./docs/assets/img/design-principles.svg" alt="三条设计原则：状态机归库、三套接缝归你、外观归你" width="1200">
+<img src="./docs/assets/img/design-principles.svg" alt="三条设计原则：状态机在 core、三套接缝归你、外观归你" width="1200">
 
 聊天 UI 库常常把气泡、输入框、侧栏一起打包，最后你还要花时间把它拆掉。  
-`@auipage/vue` 反过来：**只做容易写错的那一层**。
+`@auipage/vue` 反过来：**只做 auipage 的 Vue 适配层**。
 
-- **状态机归库**：流式片段怎么拼、会话怎么切、工具怎么从 pending 走到 result，这些不需要你重新发明。
-- **三套接缝归你**：`ChatTransport` / `MessageHistory` / `ThreadList` 都由你实现，HTTP、SSE、WebSocket、数据库、权限都挡在组件树外。
-- **外观归你**：组件渲染固定标签、固定 `aui-*` class 与 `data-*`，**不带任何 CSS**；消息用作用域插槽逐条交回，工具卡片就是你自己写的一个 Vue 组件。
+- **状态机在 `@auipage/core`**：流式片段怎么拼、会话怎么切、工具怎么从 pending 走到 result，流程由 `AuiPage` 调度，不需要你重新发明。
+- **组件库只做 Vue 适配**：Provider、响应式 store、`ChatContent` / `ThreadList`、作用域插槽；它把 core 的回调翻成 Vue 能订阅的状态。
+- **接缝与外观归你**：`ChatTransport` / `MessageHistory` / `ThreadList` 都由你实现，HTTP、SSE、WebSocket、数据库、权限都挡在组件树外；组件固定标签、固定 `aui-*` class 与 `data-*`，**不带任何 CSS**。
 
-所以它不是“再来一个聊天 UI 库”，而是一层**可以拆掉的状态底座**：只换 UI 不用碰适配器，只换后端不用碰组件树。
+所以它不是“再来一个聊天 UI 库”，而是 auipage 之上的 **Vue 组件层**：只换 UI 不用碰适配器，只换后端不用碰组件树。
 
 适合这些场景：给现有产品加 AI 侧栏、做多会话智能体工作台、后端模型和协议经常换、已经有自己的设计系统。
 
@@ -33,18 +33,18 @@
 | 层 | 谁负责 | 说明 |
 | --- | --- | --- |
 | `01` 界面层 | 你 | `ChatContent` + `ThreadList` 搭结构，CSS 写外观 |
-| `02` 装配层 | 库 | `AuiRuntimeProvider` 创建 `AuiPage` 与响应式状态 |
-| `03` 接缝层 | 你 + 库 | `ChatTransport` / `MessageHistory` / `ThreadList` 三套适配器 |
-| `04` 状态层 | 库 | 流式拼接、当前会话、工具生命周期 |
+| `02` 装配层 | `@auipage/vue` | `AuiRuntimeProvider` 创建 Vue store、runtime 与 `AuiPage` |
+| `03` 接缝层 | 你 | `ChatTransport` / `MessageHistory` / `ThreadList` 三套适配器 |
+| `04` 状态层 | `@auipage/core` + `@auipage/vue` | `AuiPage` 管状态机；Vue runtime / store 把回调变成响应式状态 |
 | `05` 模型层 | 你 | 你的智能体后端，按 `ContentPart` 一段段返回 |
 
 ## 一条消息走完的路
 
-> **0.2.0 新增**：`Composer.Stop` / `Composer.Cancel`、`taskStatus` 四态、工具 `taskId / stop / cancel` 控制句柄，以及 `contentVersion` 滚动策略。
+> **0.2.0 新增**：`ChatContent.Composer.Stop` / `ChatContent.Composer.Cancel`、`taskStatus` 的停止 / 取消终态、工具 `taskId / stop / cancel` 控制句柄，以及 `contentVersion` 滚动策略。
 
-<img src="./docs/assets/img/message-flow.svg" alt="一条消息从输入框、适配器、状态拼装、状态通知、插槽渲染到上屏的六步数据流" width="1200">
+<img src="./docs/assets/img/message-flow.svg" alt="一条消息从输入框、适配器、状态拼装、状态通知、插槽渲染到上屏的六步生命周期" width="1200">
 
-一次发送，库只接管 03–04 两步，其余四步都在你的代码里：
+这张图看的是六步生命周期；谁先调用、谁在等、流何时回流，见[文档首页的请求时序图](https://handless-ui.github.io/auipage-vue/#request-sequence)。一次发送，`@auipage/core` 在背后调度，03–04 由 `@auipage/vue` 的 runtime 与 store 接管，其余四步都在你的页面代码里：
 
 1. **输入框提交**：发送按钮触发 `sendMessage()`，trim 空值、执行中重复发送都会被挡掉。
 2. **适配器开流**：`ChatTransport.run()` 返回 `AsyncGenerator<ContentPart>`，你的后端按段吐出 text / tool-call。
@@ -141,7 +141,7 @@ const tools = [];
 ```
 
 到这里，你已经有一个能新建会话、能流式回复、能换后端的智能体应用骨架。  
-完整六步、真实后端、工具接入和验收清单，见 **[做一个智能体应用](https://handless-ui.github.io/auipage-vue/guide/app.html)**。
+完整六步、工具接入和验收清单，见 **[页面组装与样式](https://handless-ui.github.io/auipage-vue/guide/app.html)**；服务端四接口见 **[后端主体设计](https://handless-ui.github.io/auipage-vue/guide/backend.html)**。
 
 ## 真实界面
 
@@ -174,12 +174,15 @@ const tools = [];
 
 ## 文档
 
-- **[做一个智能体应用](https://handless-ui.github.io/auipage-vue/guide/app.html)** —— 从空目录到可运行：五层、六步、真后端、验收清单
+- **[快速开始](https://handless-ui.github.io/auipage-vue/guide/quickstart.html)** —— 五分钟用假适配器跑通界面
 - [安装与接入](https://handless-ui.github.io/auipage-vue/guide/installation.html) —— 依赖、三步接入、CDN
 - [适配器](https://handless-ui.github.io/auipage-vue/guide/adapter.html) —— 三套接缝的真实接法
-- [组件 API](https://handless-ui.github.io/auipage-vue/guide/components.html) —— 组件树、作用域插槽、样式钩子
-- [前端工具](https://handless-ui.github.io/auipage-vue/guide/tools.html) —— `defineTool` 与 tool-call 生命周期
-- [数据流与状态](https://handless-ui.github.io/auipage-vue/guide/runtime.html) —— 一条消息在库内怎么走
+- [数据流与状态](https://handless-ui.github.io/auipage-vue/guide/runtime.html) —— 一条消息在 core 与 Vue 之间怎么走
+- [前端工具](https://handless-ui.github.io/auipage-vue/guide/tools.html) —— `defineTool`、渲染组件与 tool-call 生命周期
+- [页面组装与样式](https://handless-ui.github.io/auipage-vue/guide/app.html) —— 从空目录到可运行
+- [后端主体设计](https://handless-ui.github.io/auipage-vue/guide/backend.html) —— 方案 A：独立 Agent 服务与四个接口
+
+API 参考：`AuiRuntimeProvider`、`ChatContent`、`ThreadList`、Hooks、`defineTool`、样式钩子，均从 [文档首页](https://handless-ui.github.io/auipage-vue/) 的“参考”分组进入。
 
 文档源码在 `apis/pages/`，`docs/` 是生成产物；本地预览：`npm run docs:dev`。
 
